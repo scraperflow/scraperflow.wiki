@@ -193,11 +193,11 @@ graphs:
   ok2: [ {type: Let, put: okmap, value: {name: smith, age: "25"} } ]
 ``` 
 
-For the `log` configuration of [`Node`](https://scraperflow.server1.link/?q=docs#Node) we use the fact that it has the type `T<?>` (which is the same as `T<Object>` in Scraper). 
+For the `log` configuration of [`Node`](https://scraperflow.server1.link/?q=docs#Node) we use the fact that it has the type `T<?>` (which is the same as `T<Object>` in ScraperFlow). 
 This means String templates can be inside lists and maps, too. 
 Every nested template is evaluated. 
-In contrast, `put` of [`Echo`](https://scraper.server1.link/?q=docs#Echo) has the type `T<A>`, so only homogeneous lists and maps are allowed by the type checker.
-If you need to build complex JSON objects, [`JsonObject`](https://scraper.server1.link/?q=docs#JsonObject) can be used.
+In contrast, `put` of [`Let`](https://scraperflow.server1.link/?q=docs#Let) has the type `T<A>`, so only homogeneous lists and maps are allowed by the type checker.
+If you need to build complex JSON objects, [`JsonObject`](https://scraperflow.server1.link/?q=docs#JsonObject) can be used.
 It has the same API but the type is `T<Object>`, therefore the resulting output has less type information and is more dangerous to use.
 
 Assume that in the taskflow before you gathered an `id`, a list of String comments at `comments` and a String title at `title`. To save a JSON document to disk, you first have to build it, `JsonObject` can be used for this purpose:
@@ -206,10 +206,10 @@ Assume that in the taskflow before you gathered an `id`, a list of String commen
 name: staticoutput
 graphs:
   start:
-    # replace these Echos with another taskflow that gathers information
-    - {type: Echo, put: id, value: 1}
-    - {type: Echo, put: title, value: "hello world"}
-    - {type: Echo, put: comments, value: ["lorem", "ipsum"]}
+    # replace these Lets with another taskflow that gathers information
+    - {type: Let, put: id, value: 1}
+    - {type: Let, put: title, value: "hello world"}
+    - {type: Let, put: comments, value: ["lorem", "ipsum"]}
 
     - type: JsonObject # Using Echo results in a type error!
       put: jsondoc
@@ -220,17 +220,18 @@ graphs:
         new: true # some static information
     - type: ObjectToJsonString
       object: "{jsondoc}"
-      #result: "result"
+      result: result
     - type: WriteLineToFile
       output: "out.json"
       line: "{result}"
       overwrite: true
 ```
 
-Nodes used: [Echo](https://scraper.server1.link/?q=docs#Echo), [JsonObject](https://scraper.server1.link/?q=docs#JsonObject),[ObjectToJsonString](https://scraper.server1.link/?q=docs#ObjectToJsonString), [WriteLineToFile](https://scraper.server1.link/?q=docs#WriteLineToFile)
+Nodes used: [Let](https://scraperflow.server1.link/?q=docs#Let), [JsonObject](https://scraperflow.server1.link/?q=docs#JsonObject),[ObjectToJsonString](https://scraperflow.server1.link/?q=docs#ObjectToJsonString), [WriteLineToFile](https://scraperflow.server1.link/?q=docs#WriteLineToFile)
 
 
 ***
+
 
 # Node Addressing
 
@@ -252,22 +253,22 @@ Relative address schemas are allowed.
 name: myflow
 graphs:
   start:
-    - type: Pipe
-      pipeTargets: ["localnode", "localgraph", "graph.nodeingraph", "myflow.graph.0"]
-    - { type: Echo, log: "Finished!", forward: false }
-    - { type: Echo, log: "I'm addressed directly", label: localnode }
+    - type: Fork
+      forkTargets: ["localnode", "localgraph", "graph.nodeingraph", "myflow.graph.0"]
+    - { type: Log, log: "Finished forking!", forward: false }
+    - { type: Log, log: "I'm addressed directly", label: localnode }
 
   localgraph:
-    - { type: Echo, log: "localgraph!" }
+    - { type: Log, log: "localgraph!" }
 
   graph:
-    - { type: Echo, log: "first node in graph!" }
-    - { type: Echo, log: "I'm accessed twice!", label: nodeingraph }
+    - { type: Log, log: "first node in graph!" }
+    - { type: Log, log: "I'm accessed twice!", label: nodeingraph }
 ```
 
 Addressing nodes inside graphs could make the resulting control flow less understandable:
 
-![cfg](https://user-images.githubusercontent.com/38429047/106471751-e0400d00-6499-11eb-8a37-31a8791848c8.png)
+![out](https://user-images.githubusercontent.com/38429047/133097525-7b0fcc8a-2d32-44d0-9098-6394542ba643.png)
 
 
 
@@ -283,28 +284,27 @@ The design of importing taskflows is under discussion and feedback is welcome.
 
 Currently, `imports` is a map where the key specifies the path of the taskflow to import and the value is unused.
 
-`myflow.yf`:
+`myflow.yml`:
 ```yml
 name: myflow
 imports:
-  import.yf:
+  import.yml:
 graphs:
   start:
-    - { type: Echo, log: hello, goTo: importedflow.gohere }
+    - { type: Log, log: hello, goTo: importedflow.gohere }
 ```
-`import.yf`:
+
+`import.yml`:
+
 ```yml
 name: importedflow
 graphs:
   gohere:
-    - { type: Echo, log: "I'm here now" }
+    - { type: Log, log: "I'm here now" }
 ```
 
 When using more than one specification, the main specification has to be supplied as a command line argument,
-e.g. `docker run -v "$PWD":/rt/ --rm albsch/scraper:latest myflow.yf`.
-
-![cfg](https://user-images.githubusercontent.com/38429047/106472053-3319c480-649a-11eb-885b-d9f27869cfc7.png)
-
+e.g. `docker run -v "$PWD":/rt/ --rm albsch/scraper:latest myflow.yml`.
 
 
 
@@ -312,33 +312,29 @@ e.g. `docker run -v "$PWD":/rt/ --rm albsch/scraper:latest myflow.yf`.
 
 # Flow Graph Generation
 
-The core framework is able to generate flow graphs to visualize the specification via the nodes and arrows model.
+The core framework is able to generate flow graphs to visualize the specification.
 
-`root.yf`:
+`root.yml`:
 ```yml
 name: root
 imports:
-  child.yf:
+  child.yml:
 graphs:
   start:
-    - { type: Echo, log: "Starting taskflow"}
-    - { type: Pipe, pipeTargets: [arg1, root.arg2.0] }
-    - { type: Echo, log: "Finished: {arg1} {arg2}!"}
+    - { type: Log, log: "Starting taskflow"}
+    - { type: Fork, forkTargets: [arg1, root.arg2.0], joinKey: jk }
 
   arg1:
-    - { type: Echo, put: elements1, value: ["1","2","4","5","6"] }
-    - { type: Map, list: "{elements1}", mapTarget: child.api, putElement: a }
-    - { type: Echo, put: arg1, value: hello}
+    - { type: Let, put: elements1, value: ["1","2","4","5","6"] }
+    - { type: Map, list: "{elements1}", goTo: child.api, putElement: a }
 
   arg2:
-    - { type: Echo }
-    - { type: Echo, put: elements2, value: ["wo", "rl", "d"] }
-    - { type: Map, list: "{elements2}", mapTarget: child.api, putElement: a }
-    - { type: Echo, put: arg2, value: "{{elements2}}[0]" }
+    - { type: let, put: elements2, value: ["wo", "rl", "d"] }
+    - { type: Map, list: "{elements2}", goTo: child.api, putElement: a }
 ```
 
 
-`child.yf`:
+`child.yml`:
 ```yml
 name: child
 graphs:
@@ -346,15 +342,10 @@ graphs:
   # a :: String
   # static checks ensure that this specification is only executed if the importers provide a String at location `a`
   api:
-    - { type: Echo, log: "Got input {a}"}
+    - { type: Log, log: "Got input {a}"}
 ```
 
-Executing `cfg` will yield (e.g.  `docker run -v "$PWD":/rt/ --rm albsch/scraper:latest root.yf cfg exit`)
-
-![cfg](https://user-images.githubusercontent.com/38429047/106472630-c3f0a000-649a-11eb-8ee3-30287e2b7b1b.png)
-
-Currently, crossed arrows are depicted as `red` arrows in the flow graph generator.
-
+Executing `cfg` will yield (e.g.  `docker run -v "$PWD":/rt/ --rm albsch/scraperflow:latest root.yml cfg exit`) a control flow graph.
 
 
 ***
@@ -367,18 +358,20 @@ Regex have to be surrounded by `//`.
 ```yml
 name: myflow
 globalNodeConfigurations:
-  Echo:
+  Log:
     log: "Global logging"
-  "/Pip.*/":
+  "/For.*/":
     log: "My target is tar"
-    pipeTargets: [tar]
+    forkTargets: [tar]
 graphs:
   start:
-    - { type: Echo, log: "hello"}
-    - { type: Pipe }
+    - { type: Log, log: "hello"}
+    - { type: Fork }
   tar:
-    - { type: Echo }
+    - { type: Log }
 ```
 
 
+# Flow Ordering and Scheduling
 
+# Allowed Types
