@@ -15,7 +15,9 @@
   * [Flow Graph Generation](Features-Walkthrough#flow-graph-generation) 
   * [Global Node Configuration](Features-Walkthrough#global-node-configuration)
   * [Custom Nodes](Features-Walkthrough#custom-nodes)
-  * [Runtime Nodes](Features-Walkthrough#custom-nodes)
+  * [Runtime Nodes](Features-Walkthrough#runtime-nodes)
+  * [Flow Scheduling](Features-Walkthrough#flow-ordering-and-scheduling)
+  * [Allowed Types](Features-Walkthrough#allowed-types)
 * [Scraper Formats](Scraper-Formats)
 ***
 
