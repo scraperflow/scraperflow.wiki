@@ -375,6 +375,44 @@ graphs:
 
 # Runtime Nodes
 
+Runtime nodes do not need a package declaration. Importing `scraper.annotations.*` and `scraper.api.*` enables all capabilities of the framework.
+
+A sample custom `Node` which modifies control flow:
+
+```java
+import scraper.annotations.*;
+import scraper.api.*;
+@NodePlugin("0.1.0") public class FilterEmptyString implements Node {
+    @FlowKey T<String> string = new T<>(){};
+    @Override public void process(NodeContainer<? extends Node> n, FlowMap o) {
+        String str = o.eval(string);
+        if(!str.isEmpty()) n.forward(o);
+    }
+}
+```
+
+A sample functional node which does not modify control flow:
+
+```java
+import scraper.annotations.*;
+import scraper.api.*;
+import java.util.*;
+
+@NodePlugin("0.1.0") public class ShuffleList implements FunctionalNode {
+    @FlowKey T<List<String>> in = new T<>(){};
+    @FlowKey L<List<String>> out = new L<>(){};
+
+    @Override public void modify(FunctionalNodeContainer n, FlowMap o) {
+        List<String> content = o.eval(in);
+        Collections.shuffle(content);
+        o.output(out, content);
+    }
+}
+```
+
+By default, nodes in the `runtime` directory in the working directory where ScraperFlow is executed are scanned.
+Custom folders can be scanned by using the `runtime-nodes:DIRECTORY` command line argument.
+
 # Flow Ordering and Scheduling
 
 # Allowed Types
