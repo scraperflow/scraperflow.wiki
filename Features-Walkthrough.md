@@ -373,6 +373,8 @@ graphs:
 
 # Custom Nodes
 
+See the [custom node template project](https://github.com/scraperflow/scraperflow/wiki/Features-Walkthrough#custom-nodes) on how to implement nodes with extra dependencies and how to provide it to the framework.
+
 # Runtime Nodes
 
 Runtime nodes do not need a package declaration. Importing `scraper.annotations.*` and `scraper.api.*` enables all capabilities of the framework.
