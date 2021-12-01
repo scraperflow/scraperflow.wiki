@@ -373,7 +373,7 @@ graphs:
 
 # Custom Nodes
 
-See the [custom node template project](https://github.com/scraperflow/scraperflow/wiki/Features-Walkthrough#custom-nodes) on how to implement nodes with extra dependencies and how to provide it to the framework.
+See the [custom node template project](https://github.com/scraperflow/scraperflow-extra/tree/master/scraperflow-node-template) on how to implement nodes with extra dependencies and how to provide it to the framework.
 
 # Runtime Nodes
 
